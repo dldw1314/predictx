@@ -1,0 +1,142 @@
+[
+  {
+    "key": "LIVE-2645358",
+    "hash": "0x7613fa088fa77f1880c0dc2f086d25c9005b891ad3c6021bc9b634576bcdd7da",
+    "address": "0x2394cC1a05cf01Da5d5F3929dACa234B22249bd8",
+    "result": {
+      "index": "4",
+      "key": "LIVE-2645358",
+      "fixture": [
+        "17",
+        "164",
+        "2645358",
+        "9",
+        "20",
+        "2026-12-26T15:00:00Z",
+        "Everton",
+        "Sunderland"
+      ],
+      "replay": false,
+      "hour": 1798297200,
+      "votes": {},
+      "winner": ""
+    },
+    "lifecycle": {
+      "state": "finalized",
+      "outcome": "accepted"
+    },
+    "execution": "FINISHED_WITH_RETURN"
+  },
+  {
+    "key": "LIVE-2645359",
+    "hash": "0x0971582e19724371104f74e3daf44cec3f3138cc213db48722eedb2ee07005ee",
+    "address": "0x2394cC1a05cf01Da5d5F3929dACa234B22249bd8",
+    "result": {
+      "index": "5",
+      "key": "LIVE-2645359",
+      "fixture": [
+        "17",
+        "165",
+        "2645359",
+        "10",
+        "5",
+        "2026-12-26T15:00:00Z",
+        "Fulham",
+        "Brighton"
+      ],
+      "replay": false,
+      "hour": 1798297200,
+      "votes": {},
+      "winner": ""
+    },
+    "lifecycle": {
+      "state": "finalized",
+      "outcome": "accepted"
+    },
+    "execution": "FINISHED_WITH_RETURN"
+  },
+  {
+    "key": "LIVE-2645360",
+    "hash": "0x1a2b88b0cb3b32ccb2bf2733eee87eb7d96a1532e6c0ec2d126e5bdaed6f553e",
+    "address": "0x2394cC1a05cf01Da5d5F3929dACa234B22249bd8",
+    "result": {
+      "index": "6",
+      "key": "LIVE-2645360",
+      "fixture": [
+        "17",
+        "166",
+        "2645360",
+        "11",
+        "14",
+        "2026-12-26T17:30:00Z",
+        "Hull City",
+        "Liverpool"
+      ],
+      "replay": false,
+      "hour": 1798306200,
+      "votes": {},
+      "winner": ""
+    },
+    "lifecycle": {
+      "state": "finalized",
+      "outcome": "accepted"
+    },
+    "execution": "FINISHED_WITH_RETURN"
+  },
+  {
+    "key": "LIVE-2645363",
+    "hash": "0x40db4687d2f3478d21c3c29e83785e99b7977e96718751d39a0ad663581b4090",
+    "address": "0x2394cC1a05cf01Da5d5F3929dACa234B22249bd8",
+    "result": {
+      "index": "7",
+      "key": "LIVE-2645363",
+      "fixture": [
+        "17",
+        "169",
+        "2645363",
+        "17",
+        "15",
+        "2026-12-26T20:00:00Z",
+        "Newcastle",
+        "Man City"
+      ],
+      "replay": false,
+      "hour": 1798315200,
+      "votes": {},
+      "winner": ""
+    },
+    "lifecycle": {
+      "state": "finalized",
+      "outcome": "accepted"
+    },
+    "execution": "FINISHED_WITH_RETURN"
+  },
+  {
+    "key": "LIVE-2645364",
+    "hash": "0xd1f242cb7b12f6fa939643b9864bece773eb5444c8e3b9a4d66cb8e10f46f014",
+    "address": "0x2394cC1a05cf01Da5d5F3929dACa234B22249bd8",
+    "result": {
+      "index": "3",
+      "key": "LIVE-2645364",
+      "fixture": [
+        "17",
+        "170",
+        "2645364",
+        "19",
+        "3",
+        "2026-12-26T15:00:00Z",
+        "Spurs",
+        "Bournemouth"
+      ],
+      "replay": false,
+      "hour": 1798297200,
+      "votes": {},
+      "winner": ""
+    },
+    "lifecycle": {
+      "state": "finalized",
+      "outcome": "accepted"
+    },
+    "execution": "FINISHED_WITH_RETURN"
+  }
+]

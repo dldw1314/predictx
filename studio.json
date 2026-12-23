@@ -1,0 +1,119 @@
+{
+  "sha256": "eea3fe0966a1a845a3944e8ea513566c723bea5ffa7f3f99dcd7bb4e420776fe",
+  "transactions": [
+    {
+      "method": "deploy",
+      "args": [],
+      "hash": "0x448a2ea8b7d4c0c3c4a3417c8006bed9f7667b9367347a7d68091be676f99b50",
+      "sender": "0x601d0D59155cBdA53b1772f706c1A17bB1Cde4ee",
+      "state": "finalized",
+      "outcome": "accepted",
+      "execution": "FINISHED_WITH_RETURN"
+    },
+    {
+      "method": "minute",
+      "args": [
+        "1797995640",
+        "95000"
+      ],
+      "hash": "0x6cf76738423e51551f137b4a371c457813f2ff17050f79cc4fa9742aab39909c",
+      "sender": "0x601d0D59155cBdA53b1772f706c1A17bB1Cde4ee",
+      "state": "finalized",
+      "outcome": "accepted",
+      "execution": "FINISHED_WITH_RETURN"
+    },
+    {
+      "method": "play",
+      "args": [
+        "m-1797995640-95000",
+        "YES"
+      ],
+      "hash": "0x9c3d4509a5f35f356b2118d372c528da02e386b82cdf613743bdbc226b3b055c",
+      "sender": "0x601d0D59155cBdA53b1772f706c1A17bB1Cde4ee",
+      "state": "finalized",
+      "outcome": "accepted",
+      "execution": "FINISHED_WITH_RETURN"
+    },
+    {
+      "method": "play",
+      "args": [
+        "m-1797995640-95000",
+        "NO"
+      ],
+      "hash": "0x2dd88f0b1d797f47283865942c2da13ee13dd98601197c09bac209f8469a38fa",
+      "sender": "0x95A99b69683fB2Af583601f1975ED4954794E889",
+      "state": "finalized",
+      "outcome": "accepted",
+      "execution": "FINISHED_WITH_RETURN"
+    },
+    {
+      "method": "play",
+      "args": [
+        "m-1797995640-95000",
+        "SETTLE"
+      ],
+      "hash": "0xef8be84ede6d957f63aa85fb9269a67071ec5be7e7f3bbdd5490296f30d67715",
+      "sender": "0x95A99b69683fB2Af583601f1975ED4954794E889",
+      "state": "finalized",
+      "outcome": "accepted",
+      "execution": "FINISHED_WITH_RETURN"
+    }
+  ],
+  "address": "0x47b9d9b68Ad8A31Bd4E6d50DD67eB722845321ae",
+  "key": "m-1797995640-95000",
+  "created": {
+    "key": "m-1797995640-95000",
+    "index": "1",
+    "step": 60,
+    "hour": 1797995640,
+    "dollars": 95000,
+    "votes": {},
+    "winner": "",
+    "sources": [
+      "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start=2026-12-23T03:14:00Z&end=2026-12-23T03:15:00Z",
+      "https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=60&limit=1&start=1797995640&end=1797995699",
+      "https://api-pub.bitfinex.com/v2/candles/trade:1m:tBTCUSD/hist?start=1797995640000&end=1797995699999&limit=1"
+    ]
+  },
+  "voted": {
+    "key": "m-1797995640-95000",
+    "index": "1",
+    "step": 60,
+    "hour": 1797995640,
+    "dollars": 95000,
+    "votes": {
+      "0x601d0d59155cbda53b1772f706c1a17bb1cde4ee": "YES",
+      "0x95a99b69683fb2af583601f1975ed4954794e889": "NO"
+    },
+    "winner": "",
+    "sources": [
+      "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start=2026-12-23T03:14:00Z&end=2026-12-23T03:15:00Z",
+      "https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=60&limit=1&start=1797995640&end=1797995699",
+      "https://api-pub.bitfinex.com/v2/candles/trade:1m:tBTCUSD/hist?start=1797995640000&end=1797995699999&limit=1"
+    ]
+  },
+  "final": {
+    "key": "m-1797995640-95000",
+    "index": "1",
+    "step": 60,
+    "hour": 1797995640,
+    "dollars": 95000,
+    "votes": {
+      "0x601d0d59155cbda53b1772f706c1a17bb1cde4ee": "YES",
+      "0x95a99b69683fb2af583601f1975ed4954794e889": "NO"
+    },
+    "winner": "NO",
+    "sources": [
+      "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start=2026-12-23T03:14:00Z&end=2026-12-23T03:15:00Z",
+      "https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=60&limit=1&start=1797995640&end=1797995699",
+      "https://api-pub.bitfinex.com/v2/candles/trade:1m:tBTCUSD/hist?start=1797995640000&end=1797995699999&limit=1"
+    ],
+    "status": "FULL",
+    "quotes": [
+      4718847,
+      4719069,
+      4728200
+    ],
+    "price": 4719069
+  }
+}

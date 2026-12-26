@@ -182,12 +182,56 @@ function badge(name){
  const [code,c,b]=clubs[name]||[safe(name.slice(0,3).toUpperCase()),'#294a90','#90beff']
  return '<div class=team><span style="--club:'+c+';--trim:'+b+'">'+code+'</span>'+safe(name)+'</div>'
 }
+const feedURL='https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600'
+let preview='Reference unavailable'
+async function quote(){
+ if(document.hidden)return
+ try{
+  const data=await (await fetch(feedURL,{cache:'no-store',signal:AbortSignal.timeout(9000)})).json()
+  const rows=data.sort((a,b)=>a[0]-b[0]).slice(-25),last=rows.at(-1)[0]
+  const prices=rows.map(r=>Number(r[4]))
+  if(rows.length!==25||last!==Math.floor(time()/3600)*3600||rows.some((r,i)=>r[0]!==last-(24-i)*3600)||prices.some(v=>!Number.isFinite(v)||v<=0))throw Error()
+  const low=Math.min(...prices),span=Math.max(...prices)-low||1
+  const points=prices.map((v,i)=>i*5+','+(40-36*(v-low)/span).toFixed(2)).join(' ')
+  const value=prices.at(-1),delta=(value/prices[0]-1)*100
+  preview='<div><small>Coinbase · '+new Date().toISOString().slice(11,16)+' UTC</small><strong>$'+value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</strong></div><div style="color:'+(delta>=0?'#087858':'#ba2945')+'"><svg viewBox="0 0 120 44" aria-label="Hourly BTC/USD reference"><polyline fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" points="'+points+'"/></svg>'+(delta>=0?'+':'')+delta.toFixed(2)+'% · 24h</div>'
+ }catch{preview='Coinbase reference unavailable'}
+ document.querySelectorAll('.quote').forEach(x=>x.innerHTML=preview)
+}
+function polish(a,m,row,mine,n){
+ const pill=a.querySelector('.pill')
+ pill.dataset.state=m.winner||(time()<m.hour?'open':'pending')
+ if(!n)a.querySelector('.bar').style.background='#e8edf6'
+ row.classList.add('actions')
+ if(mine&&!m.winner&&time()<m.hour){
+  row.textContent='✓  Your pick: '+mine
+  row.classList.add('picked',mine)
+ }
+ if(!m.fixture&&!m.winner){
+  const link=document.createElement('a')
+  link.className='quote';link.href=feedURL;link.target='_blank';link.rel='noopener'
+  link.title='Reference only. Settlement uses the contract’s multi-exchange rules.'
+  link.innerHTML=preview
+  a.querySelector('.question').after(link)
+ }
+}
+function upcoming(cat){
+ const [label,desc,path]={
+ Technology:['Technology','AI launches, product releases and tech milestones.','M4 4h16v16H4z M9 9h6v6H9z M8 1v3m8-3v3M8 20v3m8-3v3M1 8h3m-3 8h3M20 8h3m-3 8h3'],
+ Politics:['Politics','Elections and political events around the world.','M2 9l10-6 10 6H2z M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20'],
+ Stocks:['Stocks','Share prices, earnings and market movements.','M3 3v18h18M6 16l5-6 4 3 6-8m-6 0h6v6']
+ }[cat]
+ return '<div class="wide panel soon"><svg viewBox="0 0 24 24"><path d="'+path+'"/></svg><h2>'+label+' markets</h2><p>'+desc+'</p><span class=pill>Coming soon</span></div>'
+}
+
+quote();setInterval(quote,60000)
+document.addEventListener("visibilitychange",quote)
 function footballCard(m){
  const f=m.fixture,home=safe(f[6]),away=safe(f[7]),q='Will '+home+' beat '+away+'?',label=m.replay?'Replay · Unranked':'Premier League'
  const picks=Object.values(m.votes),mine=m.votes[account],n=picks.length,pct=n?Math.round(100*picks.filter(x=>x==='YES').length/n):50
  const a=document.createElement('article'),open=time()<m.hour
  const state=m.winner?'Resolved · '+m.winner:open?'Open':'Pending';a.className='football'
- a.innerHTML='<div class="row between"><small>⚽ '+label+' · GW '+f[0]+'</small><span class="pill '+(open&&!m.winner?'green':'')+'">'+state+'</span></div><div class=match>'+badge(f[6])+'<b>'+(m.winner?m.score.join(' – '):'VS')+'</b>'+badge(f[7])+'</div><div class=kick>'+date(Date.parse(f[5])/1000)+'</div><div class=question>'+q+'</div><small>'+(m.replay?'Historical result · No points':'Draw or away win counts as No')+'</small><div class=bar style="--v:'+pct+'%;'+(n?'':'background:#e8edf6')+'"></div><div class="row between tally"><small>'+n+(n===1?' vote':' votes')+(mine?' · You picked '+mine:'')+'</small><b>'+(n?pct+'% Yes':'No picks yet')+'</b></div><div class=row></div>'
+ a.innerHTML='<div class="row between"><small>⚽ '+label+' · GW '+f[0]+'</small><span class="pill '+(open&&!m.winner?'green':'')+'">'+state+'</span></div><div class=match>'+badge(f[6])+'<b>'+(m.winner?m.score.join(' – '):'VS')+'</b>'+badge(f[7])+'</div><div class=kick>'+date(Date.parse(f[5])/1000)+'</div><div class=question>'+q+'</div><small>'+(m.replay?'Historical result · No points':'Draw or away win counts as No')+'</small><div class=bar style="--v:'+pct+'%;'+(n?'':'background:#e8edf6')+'"></div><div class="row between tally"><small>'+n+(n===1?' vote':' votes')+(mine&&(!open||m.winner)?' · You picked '+mine:'')+'</small><b>'+(n?pct+'% Yes':'No picks yet')+'</b></div><div class=row></div>'
  const row=a.lastChild
  if(m.winner)row.textContent=f[6]+' '+m.score.join(' – ')+' '+f[7]+(!m.replay&&mine===m.winner?' · +10 pts':'')
  else for(const action of open?(mine||n>=100?[]:['YES','NO']):['SETTLE']){
@@ -196,7 +240,7 @@ function footballCard(m){
  }
  const detail=document.createElement('button');detail.className='link full';detail.textContent='Rules & official source ↗'
  detail.onclick=()=>show(label,'<h2>'+q+'</h2><p>Premier League · Matchweek '+f[0]+' · Fixture '+f[1]+'</p><p>Voting closes '+date(m.hour)+'. Only a home win counts as Yes. Anyone can request settlement after the official final score. Changed or unfinished fixtures cannot settle.</p><a target="_blank" href="https://fantasy.premierleague.com/api/fixtures/?event='+f[0]+'">Official feed ↗</a>')
- clock(a,m);a.append(detail);return a
+ polish(a,m,row,mine,n);clock(a,m);a.append(detail);return a
 }
 function tabs(id,items,value,change){
  const root=$(id);root.replaceChildren()
@@ -223,6 +267,7 @@ function tick(){
   if(String(now<end)!==el.dataset.open||String(now<ready)!==el.dataset.wait){draw();return}
   const left=Math.ceil((now<end?end:ready)-now)
   const duration=[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':')
+  el.classList.toggle('urgent',now<end&&left<=3600)
   el.textContent=now<end?'Voting closes in '+duration:!ready?'Awaiting official result':left>0?'Settlement opens in '+duration:'Awaiting settlement'
  }
 }
@@ -235,13 +280,16 @@ function draw(){
  const scores={},out=$('cards')
  for(const m of markets)if(!m.replay)for(const [a,v] of Object.entries(m.votes))scores[a]=(scores[a]||0)+(v===m.winner?10:0)
  $('points').textContent=account?(scores[account]||0)+' pts':''
- $('stats').innerHTML='<div class="row between"><small>BTC/USD + Premier League · Latest 100 per category · '+markets.length+' loaded</small><button class=link id=reload>Refresh ↻</button></div><br>'
+ const live=markets.filter(m=>!m.winner&&m.hour>time()).length
+ const walletsSeen=new Set(markets.flatMap(m=>Object.keys(m.votes))).size
+ const done=markets.filter(m=>m.winner).length
+ $('stats').innerHTML='<div class="metrics">'+[[live,'Open markets'],[walletsSeen,'Unique wallets'],[markets.length-live-done,'Pending'],[done,'Resolved']].map(([n,label])=>'<div><strong>'+n+'</strong>'+label+'</div>').join('')+'</div><div class="row between"><small>Latest 100 per category · '+markets.length+' loaded</small><button class=link id=reload>Refresh ↻</button></div><br>'
  $('reload').onclick=()=>run(()=>localStorage.getItem(pending)?track(localStorage.getItem(pending)):refresh())
  out.replaceChildren()
  if(page==='Leaderboard'){
  out.innerHTML='<div class="panel wide">Points from settled predictions'+Object.entries(scores).sort((a,b)=>b[1]-a[1]).map(([a,v],i)=>'<div class="rank row between">#'+(i+1)+' '+a.slice(0,6)+'…'+a.slice(-4)+'<b>'+v+' pts</b></div>').join('')+'</div>';return}
  if(page==='Markets'&&!['Trending','Crypto','Sports','Pending','Resolved'].includes(cat)){
- out.innerHTML='<div class="wide panel">'+cat+' · Coming soon on StudioNet.'+(cat==='Sports'?' <a href="practice.html">Try sports practice ↗</a>':'')+'</div>';return}
+ out.innerHTML=upcoming(cat);return}
  const now=time()
  for(const m of [...markets].sort((a,b)=>phase(a,now)-phase(b,now)||(phase(a,now)===0?a.hour-b.hour:b.hour-a.hour))){
  if(page==='Markets'&&((cat==='Trending'&&phase(m,now)!==0)||(cat==='Pending'&&phase(m,now)!==1)||(cat==='Resolved'&&!m.winner)))continue
@@ -257,7 +305,7 @@ function draw(){
  if(!('btc '+q+' '+m.dollars).toLowerCase().includes($('search').value.toLowerCase()))continue
  const a=document.createElement('article'),open=time()<m.hour,ready=time()>=m.hour+2*m.step
  const state=m.winner?'Resolved · '+m.winner:open?'Open':ready?'Ready to settle':'Voting closed'
- a.innerHTML='<div class="row between"><b>₿ BTC/USD · '+m.step/60+' min</b><span class=pill>'+state+'</span></div><div class=question>'+q+'</div><small>Voting closes '+date(m.hour)+'</small><p>Settle from '+date(m.hour+2*m.step)+'</p><div class="bar" style="--v:'+p+'%"></div><p>'+n+(n===1?' vote · ':' votes · ')+(n?p+'% Yes':'No picks yet')+(mine?' · You picked '+mine:'')+'</p><div class=row></div>'
+ a.innerHTML='<div class="row between"><b><i class=coin>₿</i> BTC/USD · '+m.step/60+' min</b><span class=pill>'+state+'</span></div><div class=question>'+q+'</div><small>Voting closes '+date(m.hour)+'</small><p>Settle from '+date(m.hour+2*m.step)+'</p><div class="bar" style="--v:'+p+'%"></div><p>'+n+(n===1?' vote · ':' votes · ')+(n?p+'% Yes':'No picks yet')+(mine&&(!open||m.winner)?' · You picked '+mine:'')+'</p><div class=row></div>'
  const row=a.lastChild
  function action(x){let b=document.createElement('button');b.className=x==='NO'?'no':'yes';b.textContent=x;b.disabled=busy;b.onclick=()=>confirmCall('play',[m.key,x],x+' · '+q+' '+date(m.hour)+' · '+m.step/60+' min');row.append(b)}
  if(m.winner)row.textContent='Close $'+(m.price/100).toFixed(2)+(mine===m.winner?' · +10 pts':'')
@@ -268,7 +316,7 @@ function draw(){
 }
  const detail=document.createElement('button');detail.className='link full';detail.textContent='Rules & sources ↗'
  detail.onclick=()=>show('Market #'+m.index,'<h2>'+q+'</h2><p>UTC start: '+date(m.hour)+' · '+m.step/60+' min. Equal counts as No. Up to 100 picks.</p><p>Median of three closes within 0.5%, or midpoint of one qualifying pair. If unclear, retry settlement later.</p><b>'+(m.status||'Awaiting settlement')+'</b>'+m.sources.map((url,i)=>'<p><a target="_blank" href="'+url+'">'+['Coinbase','Bitstamp','Bitfinex'][i]+' ↗</a> '+(m.quotes?.[i]?'$'+(m.quotes[i]/100).toFixed(2):'')+'</p>').join(''))
- clock(a,m);a.append(detail);out.append(a)
+ polish(a,m,row,mine,n);clock(a,m);a.append(detail);out.append(a)
  }
  if(page==='My predictions'&&!account){out.innerHTML='<div class=panel>Connect your wallet to see your picks.</div>';return}
  tick()

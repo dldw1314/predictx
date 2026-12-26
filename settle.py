@@ -22,6 +22,14 @@ def pages(read):
         cursor = nxt
 
 
+def rotate(rows, now):
+    # Prevent unavailable sources from blocking the entire queue.
+    if len(rows) <= 4:
+        return rows
+    start = (int(now)//900 * 4) % len(rows)
+    return rows[start:] + rows[:start]
+
+
 def main(write):
     from genlayer_py import create_account, create_client
     from genlayer_py.chains import studionet
@@ -43,7 +51,7 @@ def main(write):
         due = sorted((m for m in rows if eligible(m, time.time())), key=lambda m:m["hour"], reverse=True)
         print(category, len(rows), "markets,", len(due), "due")
         attempts = 0
-        for m in due:
+        for m in rotate(due, time.time()):
             key = m["key"]
             print("Checking", key)
             if not write:

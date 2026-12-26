@@ -1,5 +1,5 @@
 import unittest
-from settle import eligible, pages
+from settle import eligible, pages, rotate
 
 class SettlementTests(unittest.TestCase):
     def test_times(self):
@@ -17,3 +17,11 @@ class SettlementTests(unittest.TestCase):
             end=int(before) or 121
             return [dict(index=str(i)) for i in range(end,max(0,end-10),-1)]
         self.assertEqual([int(m["index"]) for m in pages(read)],list(range(121,0,-1)))
+
+    def test_rotation(self):
+        for count in range(1, 30):
+            rows = list(range(count))
+            seen = set()
+            for i in range(count):
+                seen.update(rotate(rows, i*900)[:4])
+            self.assertEqual(seen, set(rows))

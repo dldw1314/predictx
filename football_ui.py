@@ -6,10 +6,10 @@ with sync_playwright() as w:
  p=b.new_page()
  p.on("pageerror",lambda e:print(e))
  p.add_init_script("""window.calls=[];window.ethereum={request:async({method})=>{calls.push(method);return ['0x'+'a'.repeat(40)]}}""")
- p.goto(Path("index.html").resolve().as_uri())
+ p.goto(sys.argv[1] if len(sys.argv)>1 else Path("index.html").resolve().as_uri())
  p.get_by_text("Sports",exact=True).click()
  p.get_by_text("Will Aston Villa beat Leeds?").wait_for(timeout=18000)
- print(p.inner_text("#cards"))
+ print(p.locator("article").count())
  assert p.locator("article").count()>=7
  p.screenshot(path='football.png',full_page=True)
  p.click("#add")
@@ -20,7 +20,8 @@ with sync_playwright() as w:
  assert '0 GEN' in p.inner_text('#body')
  p.keyboard.press("Escape")
  p.get_by_text('Leaderboard',exact=True).click()
- assert p.locator('.rank').count()==4
+ scores=[int(x.split()[0]) for x in p.locator('.rank b').all_inner_texts()]
+ assert scores and scores==sorted(scores,reverse=True) and all(n>=0 and n%10==0 for n in scores)
  p.get_by_text('Markets',exact=True).click()
  p.get_by_text('Sports',exact=True).click()
  p.set_viewport_size(dict(width=375,height=812))

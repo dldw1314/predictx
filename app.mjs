@@ -91,7 +91,18 @@ async function loadMarkets(address){let rows=[],before='0'
 }
 async function refresh(){
  const revision=++readVersion
- const [crypto,sport]=await Promise.all([loadMarkets(address),loadMarkets(football)])
+ const warning=$('readWarning')
+ let crypto,sport
+ try{
+  ;[crypto,sport]=await Promise.all([loadMarkets(address),loadMarkets(football)])
+ }catch{
+  if(revision===readVersion){
+   warning.hidden=false
+   warning.textContent=markets.length?'Refresh failed. Showing previously loaded markets. Retry when connected.':'Unable to load StudioNet markets. Check your connection and refresh.'
+  }
+  return false
+ }
+ if(revision===readVersion){warning.hidden=true;warning.textContent=''}
  if(revision===readVersion){markets=[...sport,...crypto].sort((a,b)=>Number(!!a.winner)-Number(!!b.winner)||a.hour-b.hour);draw()}
 }
 async function track(hash){
@@ -100,7 +111,7 @@ async function track(hash){
  if(r.lifecycle?.state!=='finalized')throw Error('Transaction pending. Refresh to resume.')
  localStorage.removeItem(pending)
  if(!isSuccessful(r)||r.lifecycle.outcome!=='accepted'||(r.txExecutionResultName&&r.txExecutionResultName!=='FINISHED_WITH_RETURN'))return message('Finalized without successful execution.',hash)
- await refresh()
+ if(await refresh()===false)return message('Transaction finalized. Refresh to see the updated market.',hash)
  message('Finalized · Check the market for its updated status.',hash)
 }
 async function run(fn){
@@ -175,7 +186,7 @@ function footballCard(m){
  const picks=Object.values(m.votes),mine=m.votes[account],n=picks.length,pct=n?Math.round(100*picks.filter(x=>x==='YES').length/n):50
  const a=document.createElement('article'),open=time()<m.hour
  const state=m.winner?'Resolved · '+m.winner:open?'Open':'Voting closed';a.className='football'
- a.innerHTML='<div class="row between"><small>⚽ '+label+' · GW '+f[0]+'</small><span class="pill '+(open&&!m.winner?'green':'')+'">'+state+'</span></div><div class=match>'+badge(f[6])+'<b>'+(m.winner?m.score.join(' – '):'VS')+'</b>'+badge(f[7])+'</div><div class=kick>'+date(Date.parse(f[5])/1000)+'</div><div class=question>'+q+'</div><small>'+(m.replay?'Historical result · No points':'Draw or away win counts as No')+'</small><div class=bar style="--v:'+pct+'%;'+(n?'':'background:#e8edf6')+'"></div><div class="row between tally"><small>'+n+(n===1?' vote':' votes')+(mine?' · You picked '+mine:'')+'</small><b>'+(n?pct+'% Yes':'First pick open')+'</b></div><div class=row></div>'
+ a.innerHTML='<div class="row between"><small>⚽ '+label+' · GW '+f[0]+'</small><span class="pill '+(open&&!m.winner?'green':'')+'">'+state+'</span></div><div class=match>'+badge(f[6])+'<b>'+(m.winner?m.score.join(' – '):'VS')+'</b>'+badge(f[7])+'</div><div class=kick>'+date(Date.parse(f[5])/1000)+'</div><div class=question>'+q+'</div><small>'+(m.replay?'Historical result · No points':'Draw or away win counts as No')+'</small><div class=bar style="--v:'+pct+'%;'+(n?'':'background:#e8edf6')+'"></div><div class="row between tally"><small>'+n+(n===1?' vote':' votes')+(mine?' · You picked '+mine:'')+'</small><b>'+(n?pct+'% Yes':'No picks yet')+'</b></div><div class=row></div>'
  const row=a.lastChild
  if(m.winner)row.textContent=f[6]+' '+m.score.join(' – ')+' '+f[7]+(!m.replay&&mine===m.winner?' · +10 pts':'')
  else for(const action of open?(mine||n>=100?[]:['YES','NO']):['SETTLE']){
@@ -236,5 +247,5 @@ function draw(){
 $('search').oninput=draw
 draw()
 run(()=>localStorage.getItem(pending)?track(localStorage.getItem(pending)):refresh())
-setInterval(()=>{if(!busy&&!box.open&&!document.hidden)refresh().catch(()=>message('Refresh failed. Displaying last loaded data.'))},20000)
+setInterval(()=>{if(!busy&&!box.open&&!document.hidden&&!localStorage.getItem(pending))refresh().catch(()=>message('Refresh failed. Displaying last loaded data.'))},20000)
 

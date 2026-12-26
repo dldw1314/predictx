@@ -125,6 +125,7 @@ function confirmCall(method,args,label,destination=address){
  const owner=account,p=current,session=epoch
  show('Confirm on StudioNet','<h2>'+label+'</h2><p>Entry fee: 0 GEN · No stake</p><p>Network fees apply in test GEN. Your address and action will be public. Picks cannot be changed.</p><button id=send class="primary full">Continue to wallet</button>')
  $('send').onclick=()=>{box.close();run(async()=>{
+ if(method==='play'&&args[1]!=='SETTLE'&&markets.some(m=>m.key===args[0]&&time()>=m.hour))throw Error('Voting has closed.')
  if(localStorage.getItem(pending))return track(localStorage.getItem(pending))
  message('Checking wallet and estimating network fees…')
  await switchToStudio(p);await assertStudioSigner(p,owner)
@@ -185,25 +186,51 @@ function footballCard(m){
  const f=m.fixture,home=safe(f[6]),away=safe(f[7]),q='Will '+home+' beat '+away+'?',label=m.replay?'Replay · Unranked':'Premier League'
  const picks=Object.values(m.votes),mine=m.votes[account],n=picks.length,pct=n?Math.round(100*picks.filter(x=>x==='YES').length/n):50
  const a=document.createElement('article'),open=time()<m.hour
- const state=m.winner?'Resolved · '+m.winner:open?'Open':'Voting closed';a.className='football'
+ const state=m.winner?'Resolved · '+m.winner:open?'Open':'Pending';a.className='football'
  a.innerHTML='<div class="row between"><small>⚽ '+label+' · GW '+f[0]+'</small><span class="pill '+(open&&!m.winner?'green':'')+'">'+state+'</span></div><div class=match>'+badge(f[6])+'<b>'+(m.winner?m.score.join(' – '):'VS')+'</b>'+badge(f[7])+'</div><div class=kick>'+date(Date.parse(f[5])/1000)+'</div><div class=question>'+q+'</div><small>'+(m.replay?'Historical result · No points':'Draw or away win counts as No')+'</small><div class=bar style="--v:'+pct+'%;'+(n?'':'background:#e8edf6')+'"></div><div class="row between tally"><small>'+n+(n===1?' vote':' votes')+(mine?' · You picked '+mine:'')+'</small><b>'+(n?pct+'% Yes':'No picks yet')+'</b></div><div class=row></div>'
  const row=a.lastChild
  if(m.winner)row.textContent=f[6]+' '+m.score.join(' – ')+' '+f[7]+(!m.replay&&mine===m.winner?' · +10 pts':'')
  else for(const action of open?(mine||n>=100?[]:['YES','NO']):['SETTLE']){
- const b=document.createElement('button');b.className=action==='NO'?'no':'yes';b.disabled=busy;b.textContent=action
+ const b=document.createElement('button');b.className=action==='NO'?'no':'yes';b.disabled=busy;b.textContent=action==='SETTLE'?'Check final score':action
  b.onclick=()=>confirmCall('play',[m.key,action],label+' · '+action+' · '+q+' '+safe(f[5]),football);row.append(b)
  }
  const detail=document.createElement('button');detail.className='link full';detail.textContent='Rules & official source ↗'
  detail.onclick=()=>show(label,'<h2>'+q+'</h2><p>Premier League · Matchweek '+f[0]+' · Fixture '+f[1]+'</p><p>Voting closes '+date(m.hour)+'. Only a home win counts as Yes. Anyone can request settlement after the official final score. Changed or unfinished fixtures cannot settle.</p><a target="_blank" href="https://fantasy.premierleague.com/api/fixtures/?event='+f[0]+'">Official feed ↗</a>')
- a.append(detail);return a
+ clock(a,m);a.append(detail);return a
 }
 function tabs(id,items,value,change){
  const root=$(id);root.replaceChildren()
  for(const item of items){const b=document.createElement('button');b.textContent=item;b.className=item===value?'on':'';b.onclick=()=>{change(item);$('search').value='';draw()};root.append(b)}
 }
+function phase(m,now){
+ if(m.winner)return 2
+ return now<m.hour?0:1
+}
+function clock(card,m){
+ if(m.winner)return
+ const el=document.createElement('small')
+ el.className='countdown'
+ el.dataset.until=m.hour
+ el.dataset.ready=m.fixture?0:m.hour+2*m.step
+ el.dataset.open=String(time()<m.hour)
+ el.dataset.wait=String(time()<Number(el.dataset.ready))
+ card.querySelector('.bar').before(el)
+}
+function tick(){
+ const now=time()
+ for(const el of document.querySelectorAll('.countdown')){
+  const end=Number(el.dataset.until),ready=Number(el.dataset.ready)
+  if(String(now<end)!==el.dataset.open||String(now<ready)!==el.dataset.wait){draw();return}
+  const left=Math.ceil((now<end?end:ready)-now)
+  const duration=[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':')
+  el.textContent=now<end?'Voting closes in '+duration:!ready?'Awaiting official result':left>0?'Settlement opens in '+duration:'Awaiting settlement'
+ }
+}
+setInterval(tick,1000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()})
 function draw(){
  tabs('nav',['Markets','My predictions','Leaderboard'],page,x=>{page=x;cat='Trending'})
- tabs('filters',page==='Markets'?['Trending','Crypto','Sports','Technology','Politics','Stocks','Resolved']:[],cat,x=>cat=x)
+ tabs('filters',page==='Markets'?['Trending','Crypto','Sports','Technology','Politics','Stocks','Pending','Resolved']:[],cat,x=>cat=x)
  $('title').textContent=page==='Markets'?'Explore markets':page
  const scores={},out=$('cards')
  for(const m of markets)if(!m.replay)for(const [a,v] of Object.entries(m.votes))scores[a]=(scores[a]||0)+(v===m.winner?10:0)
@@ -213,9 +240,11 @@ function draw(){
  out.replaceChildren()
  if(page==='Leaderboard'){
  out.innerHTML='<div class="panel wide">Points from settled predictions'+Object.entries(scores).sort((a,b)=>b[1]-a[1]).map(([a,v],i)=>'<div class="rank row between">#'+(i+1)+' '+a.slice(0,6)+'…'+a.slice(-4)+'<b>'+v+' pts</b></div>').join('')+'</div>';return}
- if(page==='Markets'&&!['Trending','Crypto','Sports','Resolved'].includes(cat)){
+ if(page==='Markets'&&!['Trending','Crypto','Sports','Pending','Resolved'].includes(cat)){
  out.innerHTML='<div class="wide panel">'+cat+' · Coming soon on StudioNet.'+(cat==='Sports'?' <a href="practice.html">Try sports practice ↗</a>':'')+'</div>';return}
- for(const m of markets){
+ const now=time()
+ for(const m of [...markets].sort((a,b)=>phase(a,now)-phase(b,now)||(phase(a,now)===0?a.hour-b.hour:b.hour-a.hour))){
+ if(page==='Markets'&&((cat==='Trending'&&phase(m,now)!==0)||(cat==='Pending'&&phase(m,now)!==1)||(cat==='Resolved'&&!m.winner)))continue
  if(m.fixture){
  if(cat==='Crypto'||(cat==='Resolved'&&!m.winner)||(page==='My predictions'&&!m.votes[account]))continue
  if(('football premier league '+m.fixture.join(' ')).toLowerCase().includes($('search').value.toLowerCase()))out.append(footballCard(m))
@@ -239,9 +268,10 @@ function draw(){
 }
  const detail=document.createElement('button');detail.className='link full';detail.textContent='Rules & sources ↗'
  detail.onclick=()=>show('Market #'+m.index,'<h2>'+q+'</h2><p>UTC start: '+date(m.hour)+' · '+m.step/60+' min. Equal counts as No. Up to 100 picks.</p><p>Median of three closes within 0.5%, or midpoint of one qualifying pair. If unclear, retry settlement later.</p><b>'+(m.status||'Awaiting settlement')+'</b>'+m.sources.map((url,i)=>'<p><a target="_blank" href="'+url+'">'+['Coinbase','Bitstamp','Bitfinex'][i]+' ↗</a> '+(m.quotes?.[i]?'$'+(m.quotes[i]/100).toFixed(2):'')+'</p>').join(''))
- a.append(detail);out.append(a)
+ clock(a,m);a.append(detail);out.append(a)
  }
  if(page==='My predictions'&&!account){out.innerHTML='<div class=panel>Connect your wallet to see your picks.</div>';return}
+ tick()
  if(!out.children.length)out.innerHTML='<div class="panel wide">No matching markets. Browse Markets or create a market.</div>'
 }
 $('search').oninput=draw
